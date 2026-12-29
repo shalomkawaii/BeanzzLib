@@ -1278,8 +1278,8 @@ function Library:MakeWindow(config)
 		Name = "Shadow",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.5, 8),
-		Size = UDim2.new(1, 70, 1, 70),
+		Position = UDim2.new(0.5, 0, 0.5, 4),
+		Size = UDim2.new(1, 47, 1, 47), -- größer zeigt den dunklen Kern des Bildes als Kasten
 		Image = "rbxassetid://6014261993",
 		ImageColor3 = Color3.new(0, 0, 0),
 		ImageTransparency = 0.6,
@@ -1406,9 +1406,9 @@ function Library:MakeWindow(config)
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Parent = brand,
 	}))
-	railText(label(subtitle, 12, "Medium", Theme.SubText, {
+	railText(label(subtitle, 11, "Medium", Theme.SubText, {
 		Position = UDim2.fromOffset(46, 20),
-		Size = UDim2.fromOffset(130, 15),
+		Size = UDim2.fromOffset(138, 15),
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Parent = brand,
 	}))
@@ -1469,7 +1469,7 @@ function Library:MakeWindow(config)
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Parent = account,
 	}))
-	railText(label("@" .. LocalPlayer.Name, 12, "Medium", Theme.SubText, {
+	railText(label("@" .. LocalPlayer.Name, 11, "Medium", Theme.SubText, {
 		Position = UDim2.fromOffset(58, 18),
 		Size = UDim2.fromOffset(130, 15),
 		TextTruncate = Enum.TextTruncate.AtEnd,

@@ -1,74 +1,13 @@
---[[
-	Beanzz UI auf Basis von Rayfield Gen2
-	Gen2: Copyright (c) 2026 Corridon Capital, MPL-2.0
-	https://github.com/SiriusSoftwareLtd/rayfield-gen2
-
-	Gen2 wird unverändert vom offiziellen Lader geladen. Hier stehen nur unser Theme und unsere Tabs.
-	Die Callbacks geben nur Werte aus, dort kommt deine eigene Logik rein.
-]]
-
-local Rayfield = loadstring(game:HttpGet("https://sirius.menu/gen2"))()
-
-local Players = game:GetService("Players")
-local MarketplaceService = game:GetService("MarketplaceService")
-local LocalPlayer = Players.LocalPlayer
-
-local NAME = "Beanzz"
-local DISCORD = "discord.gg/beanzhub"
-local LOGO = nil -- Asset-ID deines Logos als Zahl, z.B. 123456789
-
----------------------------------------------------------------------
--- Theme: neutrales Dunkelgrau, Blau nur bei aktiven Toggles und Slidern
----------------------------------------------------------------------
-local ACCENT = Color3.fromRGB(76, 141, 255)
-local WINDOW = Color3.fromRGB(19, 20, 23)
-local CARD = Color3.fromRGB(29, 30, 34)
-local SELECTED = Color3.fromRGB(58, 60, 67)
-local TRACK = Color3.fromRGB(58, 62, 70)
-
-local Theme = {
-	-- Fenster
-	WindowColor = ColorSequence.new(WINDOW),
-	ShadowColor = Color3.fromRGB(8, 9, 12),
-	CornerRoundness = UDim.new(0, 14),
-	LiveAnimation = false,
-	SurfaceStroke = WINDOW, -- keine Linie um Fenster und Inhalt
-
-	-- Text
-	TitlingColor = Color3.fromRGB(245, 245, 245),
-	ContentColor = Color3.fromRGB(235, 236, 238),
-	ActionColor = Color3.fromRGB(190, 193, 200),
-
-	-- Tabs
-	TabColor = Color3.fromRGB(245, 245, 245),
-	TabBackground = ColorSequence.new(SELECTED), -- Gen2 mischt das zu 40 % mit dem Hintergrund
-	TabStroke = ColorSequence.new(SELECTED),
-	PillCornerRadius = UDim.new(0, 9),
-
-	-- Karten ohne sichtbaren Rahmen
-	ElementGradient = ColorSequence.new(CARD),
-	ElementStroke = CARD,
-	ElementStrokeGradient = ColorSequence.new(CARD),
-	ElementStrokeHover = Color3.fromRGB(52, 56, 66),
-	ElementCornerRadius = UDim.new(0, 10),
-	StatBackground = CARD,
-
-	-- Akzent
-	AccentColor = ACCENT,
-	AccentStroke = Color3.fromRGB(120, 170, 255),
-	AccentGlow = 1, -- kein Leuchten
-	DropdownHighlight = ACCENT,
-
-	-- Slider
-	SliderBackground = TRACK,
-	SliderBackgroundHover = Color3.fromRGB(70, 75, 84),
-	SliderProgress = ColorSequence.new(ACCENT),
-	SliderHandle = Color3.fromRGB(255, 255, 255),
-
-	-- Dialoge
-	NeutralButton = SELECTED,
-	NeutralButtonHover = Color3.fromRGB(52, 56, 66),
-}
+-- Beanzz-Menü mit unserer eigenen Library (BeanzzLib.lua), ohne Rayfield.
+-- Der Dateiname bleibt, damit der Link gleich bleibt.
+-- Die Callbacks geben nur Werte aus, hier kommt deine eigene Logik rein.
+-- Studio: BeanzzLib als ModuleScript neben dieses LocalScript legen.
+local Library
+if game:GetService("RunService"):IsStudio() then
+	Library = require(script.Parent:WaitForChild("BeanzzLib"))
+else
+	Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/shalomkawaii/BeanzzLib/main/BeanzzLib.lua"))()
+end
 
 local function log(name)
 	return function(...)
@@ -76,192 +15,70 @@ local function log(name)
 	end
 end
 
----------------------------------------------------------------------
--- Fenster
----------------------------------------------------------------------
-local Window = Rayfield:CreateWindow({
-	name = NAME,
-	subtitle = DISCORD,
-	icon = LOGO,
-	theme = Theme,
-	sidebarLayout = true,
-	-- Anzeigename und Avatar setzt Gen2 selbst, der @Name kommt nur dazu, wenn er anders ist
-	profile = LocalPlayer.DisplayName ~= LocalPlayer.Name and "@" .. LocalPlayer.Name or nil,
-	showName = NAME,
-	showIcon = LOGO,
-	disableScriptSearch = true, -- kein Such-Button für fremde Scripts
-	configuration = {
-		autoSave = true,
-		autoLoad = true,
-		fileName = NAME,
-	},
+local Window = Library:MakeWindow({
+	Name = "Beanzz",
+	Subtitle = "discord.gg/beanzhub",
+	Icon = nil, -- z.B. "rbxassetid://123456" für dein Logo
+	ToggleKey = Enum.KeyCode.RightShift,
+	SaveConfig = true,
+	ConfigFolder = "Beanzz",
 })
 
 ---------------------------------------------------------------------
--- Home
+Window:MakeSection({ Name = "Combat" })
+
+local Aimbot = Window:MakeTab({ Name = "Aimbot", Icon = "target", Description = "Helps you stay on target" })
+-- DependsOn graut die Zeile aus, solange der Toggle aus ist
+local AimGeneral = Aimbot:AddSection({ Name = "General" })
+local AimSliders = Aimbot:AddSection({ Name = "Aim", Side = "Right" }) -- rechte Spalte
+local AimEnabled = AimGeneral:AddToggle({ Name = "Enabled", Default = false, Flag = "aim_enabled", Save = true, Callback = log("Aimbot") })
+AimGeneral:AddBind({ Name = "Keybind", DependsOn = AimEnabled, Default = Enum.KeyCode.E, Hold = true, Flag = "aim_key", Save = true, Callback = log("Aimbot Key") })
+AimSliders:AddSlider({ Name = "FOV", DependsOn = AimEnabled, Min = 10, Max = 500, Default = 120, Increment = 5, ValueName = "px", Flag = "aim_fov", Save = true, Callback = log("FOV") })
+AimSliders:AddSlider({ Name = "Smoothness", DependsOn = AimEnabled, Min = 0, Max = 1, Default = 0.35, Increment = 0.05, Flag = "aim_smooth", Save = true, Callback = log("Smoothness") })
+AimGeneral:AddDropdown({ Name = "Target Part", DependsOn = AimEnabled, Default = "Head", Options = { "Head", "Torso", "Random" }, Flag = "aim_part", Save = true, Callback = log("Target Part") })
+
+local SilentAim = Window:MakeTab({ Name = "SilentAim", Icon = "crosshair", Description = "Hit chance without moving the camera" })
+local SilentEnabled = SilentAim:AddToggle({ Name = "Enabled", Default = false, Flag = "silent_enabled", Save = true, Callback = log("SilentAim") })
+SilentAim:AddSlider({ Name = "Hit Chance", DependsOn = SilentEnabled, Min = 0, Max = 100, Default = 80, ValueName = "%", Flag = "silent_chance", Save = true, Callback = log("Hit Chance") })
+
+local GunMod = Window:MakeTab({ Name = "Gun Mod", Icon = "shield", Description = "Weapon handling" })
+GunMod:AddToggle({ Name = "No Recoil", Default = false, Flag = "gun_recoil", Save = true, Callback = log("No Recoil") })
+GunMod:AddToggle({ Name = "No Spread", Default = false, Flag = "gun_spread", Save = true, Callback = log("No Spread") })
+
 ---------------------------------------------------------------------
-local Home = Window:CreateTab({ name = "Home", icon = 10723407389 })
+Window:MakeSection({ Name = "Utility" })
 
-local MUTED = Color3.fromRGB(150, 153, 160)
+local CarMod = Window:MakeTab({ Name = "Car Mod", Icon = "car", Description = "Vehicle speed and tools" })
+CarMod:AddSlider({ Name = "Speed", Min = 1, Max = 5, Default = 1, Increment = 0.1, ValueName = "x", Flag = "car_speed", Save = true, Callback = log("Speed") })
+CarMod:AddButton({ Name = "Flip Car", Callback = log("Flip Car") })
 
-local function create(class, props)
-	local object = Instance.new(class)
-	for key, value in pairs(props) do
-		if key ~= "Parent" then
-			object[key] = value
-		end
-	end
-	object.Parent = props.Parent
-	return object
-end
+local Esp = Window:MakeTab({ Name = "Esp", Icon = "user", Description = "Highlight other players" })
+local EspGeneral = Esp:AddSection({ Name = "General" })
+local EspEnabled = EspGeneral:AddToggle({ Name = "Enabled", Default = false, Flag = "esp_enabled", Save = true, Callback = log("Esp") })
+EspGeneral:AddColorpicker({ Name = "Color", DependsOn = EspEnabled, Default = Color3.fromRGB(139, 92, 246), Flag = "esp_color", Save = true, Callback = log("Esp Color") })
+local Filter = Esp:AddSection({ Name = "Filter", Side = "Right" })
+Filter:AddToggle({ Name = "Team Check", DependsOn = EspEnabled, Default = true, Flag = "esp_team", Save = true, Callback = log("Team Check") })
+Filter:AddTextbox({ Name = "Ignore Player", DependsOn = EspEnabled, Placeholder = "Username", Callback = log("Ignore Player") })
 
-local function label(parent, text, size, color, props)
-	local object = create("TextLabel", {
-		BackgroundTransparency = 1,
-		Text = text,
-		TextSize = size,
-		TextColor3 = color,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-	})
-	for key, value in pairs(props) do
-		object[key] = value
-	end
-	object.Parent = parent
-	return object
-end
+---------------------------------------------------------------------
+Window:MakeSection({ Name = "Other" })
 
-local INSET = 20 -- gleicher Textrand wie bei den Gen2-Elementen
-
--- Begrüßung (Avatar und Name stehen schon unten in der Leiste)
-local titleLabel, textLabel
-Home:CreateCustom({
-	name = "Welcome",
-	value = "",
-	height = 66,
-	render = function(frame)
-		titleLabel = label(frame, "Welcome back, " .. LocalPlayer.DisplayName, 22, Theme.TitlingColor, {
-			Position = UDim2.fromOffset(INSET, 6),
-			Size = UDim2.new(1, -INSET * 2, 0, 26),
-		})
-		textLabel = label(frame, "Thanks for using " .. NAME .. "!", 15, MUTED, {
-			Position = UDim2.fromOffset(INSET, 34),
-			Size = UDim2.new(1, -INSET * 2, 0, 18),
-		})
+local Settings = Window:MakeTab({ Name = "Settings", Icon = "settings", Description = "Interface and controls" })
+local About = Settings:AddSection({ Name = "About" })
+local Actions = Settings:AddSection({ Name = "Actions", Side = "Right" })
+About:AddParagraph("Shortcut", "Press RightShift to open and close the UI.")
+Actions:AddButton({
+	Name = "Test Notification",
+	Callback = function()
+		Library:MakeNotification({ Name = "Beanzz", Content = "This is a notification.", Time = 5 })
 	end,
-	update = function(_, _, theme)
-		titleLabel.FontFace = theme.TitleFont
-		textLabel.FontFace = theme.Font
+})
+Actions:AddButton({
+	Name = "Unload UI",
+	Icon = "x",
+	Callback = function()
+		Library:Destroy()
 	end,
 })
 
--- Spiel, Team und Spieler zusammen in einer Karte
-local ROW = 44
-local infoNames, infoValues = {}, {}
-Home:CreateCustom({
-	name = "Info",
-	value = "",
-	height = ROW * 3,
-	render = function(frame)
-		local card = create("Frame", {
-			BackgroundColor3 = CARD,
-			BorderSizePixel = 0,
-			Size = UDim2.fromScale(1, 1),
-			Parent = frame,
-		})
-		create("UICorner", { CornerRadius = Theme.ElementCornerRadius, Parent = card })
-		for index, name in ipairs({ "Place ID", "Your Team", "Players" }) do
-			infoNames[index] = label(card, name, 16, MUTED, {
-				Position = UDim2.fromOffset(INSET, (index - 1) * ROW),
-				Size = UDim2.fromOffset(90, ROW),
-			})
-			infoValues[index] = label(card, "", 16, Theme.ContentColor, {
-				Position = UDim2.fromOffset(INSET + 96, (index - 1) * ROW),
-				Size = UDim2.new(1, -(INSET * 2 + 96), 0, ROW),
-				TextXAlignment = Enum.TextXAlignment.Right,
-			})
-		end
-	end,
-	update = function(_, _, theme)
-		for index = 1, 3 do
-			infoNames[index].FontFace = theme.Font
-			infoValues[index].FontFace = theme.Font
-		end
-	end,
-})
-
-local function setInfo(index, text)
-	if not Window.unloaded then
-		infoValues[index].Text = text
-	end
-end
-
-local function updateTeam()
-	setInfo(2, LocalPlayer.Team and LocalPlayer.Team.Name or "None")
-end
-
-local function updatePlayers()
-	setInfo(3, #Players:GetPlayers() .. " / " .. Players.MaxPlayers)
-end
-
-setInfo(1, tostring(game.PlaceId))
-updateTeam()
-updatePlayers()
-
-task.spawn(function()
-	local ok, info = pcall(function()
-		return MarketplaceService:GetProductInfo(game.PlaceId)
-	end)
-	if ok and info and info.Name then
-		setInfo(1, game.PlaceId .. " - " .. info.Name)
-	end
-end)
-LocalPlayer:GetPropertyChangedSignal("Team"):Connect(updateTeam)
-Players.PlayerAdded:Connect(updatePlayers)
-Players.PlayerRemoving:Connect(function()
-	task.defer(updatePlayers)
-end)
-
----------------------------------------------------------------------
--- Combat
--- enabledWhen: ausgegraut und gesperrt, solange der Toggle aus ist
----------------------------------------------------------------------
-Window:CreateSection({ name = "Combat" })
-
-local Aimbot = Window:CreateTab({ name = "Aimbot", icon = 10734977012 })
-Aimbot:CreateSection({ name = "General" })
-local AimEnabled = Aimbot:CreateToggle({ name = "Enabled", value = false, flag = "aim_enabled", callback = log("Aimbot") })
-Aimbot:CreateKeybind({ name = "Keybind", value = Enum.KeyCode.E, hold = true, flag = "aim_key", enabledWhen = AimEnabled, callback = log("Aimbot Key") })
-Aimbot:CreateDropdown({ name = "Target Part", options = { "Head", "Torso", "Random" }, value = "Head", flag = "aim_part", enabledWhen = AimEnabled, callback = log("Target Part") })
-Aimbot:CreateSection({ name = "Aim" })
-Aimbot:CreateSlider({ name = "FOV", range = { 10, 500 }, value = 120, increment = 5, suffix = " px", flag = "aim_fov", enabledWhen = AimEnabled, callback = log("FOV") })
-Aimbot:CreateSlider({ name = "Smoothness", range = { 0, 1 }, value = 0.35, increment = 0.05, flag = "aim_smooth", enabledWhen = AimEnabled, callback = log("Smoothness") })
-
-local SilentAim = Window:CreateTab({ name = "SilentAim", icon = 10709818534 })
-local SilentEnabled = SilentAim:CreateToggle({ name = "Enabled", value = false, flag = "silent_enabled", callback = log("SilentAim") })
-SilentAim:CreateSlider({ name = "Hit Chance", range = { 0, 100 }, value = 80, increment = 1, suffix = " %", flag = "silent_chance", enabledWhen = SilentEnabled, callback = log("Hit Chance") })
-
-local GunMod = Window:CreateTab({ name = "Gun Mod", icon = 10734951847 })
-GunMod:CreateToggle({ name = "No Recoil", value = false, flag = "gun_recoil", callback = log("No Recoil") })
-GunMod:CreateToggle({ name = "No Spread", value = false, flag = "gun_spread", callback = log("No Spread") })
-
----------------------------------------------------------------------
--- Utility
----------------------------------------------------------------------
-Window:CreateSection({ name = "Utility" })
-
-local CarMod = Window:CreateTab({ name = "Car Mod", icon = 10709789810 })
-CarMod:CreateSlider({ name = "Speed", range = { 1, 5 }, value = 1, increment = 0.1, suffix = " x", flag = "car_speed", callback = log("Speed") })
-CarMod:CreateButton({ name = "Flip Car", callback = log("Flip Car") })
-
-local Esp = Window:CreateTab({ name = "Esp", icon = 10747373176 })
-Esp:CreateSection({ name = "General" })
-local EspEnabled = Esp:CreateToggle({ name = "Enabled", value = false, flag = "esp_enabled", callback = log("Esp") })
-Esp:CreateColorPicker({ name = "Color", color = Color3.fromRGB(139, 92, 246), flag = "esp_color", enabledWhen = EspEnabled, callback = log("Esp Color") })
-Esp:CreateSection({ name = "Filter" })
-Esp:CreateToggle({ name = "Team Check", value = true, flag = "esp_team", enabledWhen = EspEnabled, callback = log("Team Check") })
-Esp:CreateInput({ name = "Ignore Player", placeholder = "Username", flag = "esp_ignore", enabledWhen = EspEnabled, callback = log("Ignore Player") })
-
----------------------------------------------------------------------
--- Einstellungen (Taste, Configs usw.) hat Gen2 schon eingebaut: Zahnrad oben rechts
----------------------------------------------------------------------
+Library:Init()
