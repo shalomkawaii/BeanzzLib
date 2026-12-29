@@ -1,13 +1,9 @@
--- Beanzz-Menü mit unserer eigenen Library (BeanzzLib.lua), ohne Rayfield.
--- Der Dateiname bleibt, damit der Link gleich bleibt.
+-- Beanzz-Menü mit Orion UI. Der Dateiname bleibt, damit der Link gleich bleibt.
 -- Die Callbacks geben nur Werte aus, hier kommt deine eigene Logik rein.
--- Studio: BeanzzLib als ModuleScript neben dieses LocalScript legen.
-local Library
-if game:GetService("RunService"):IsStudio() then
-	Library = require(script.Parent:WaitForChild("BeanzzLib"))
-else
-	Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/shalomkawaii/BeanzzLib/main/BeanzzLib.lua"))()
-end
+local OrionLib = loadstring(game:HttpGet("https://raw.githubusercontent.com/shalomkawaii/BeanzzLib/main/Orion.lua"))()
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
 
 local function log(name)
 	return function(...)
@@ -15,70 +11,69 @@ local function log(name)
 	end
 end
 
-local Window = Library:MakeWindow({
+local Window = OrionLib:MakeWindow({
 	Name = "Beanzz",
-	Subtitle = "discord.gg/beanzhub",
-	Icon = nil, -- z.B. "rbxassetid://123456" für dein Logo
-	ToggleKey = Enum.KeyCode.RightShift,
+	HidePremium = true,
 	SaveConfig = true,
-	ConfigFolder = "Beanzz",
+	ConfigFolder = "BeanzzOrion",
+	IntroEnabled = false,
 })
 
 ---------------------------------------------------------------------
-Window:MakeSection({ Name = "Combat" })
+local Home = Window:MakeTab({ Name = "Home", Icon = "home" })
+Home:AddParagraph("Welcome back, " .. LocalPlayer.DisplayName, "Join discord.gg/beanzhub for updates and support.")
 
-local Aimbot = Window:MakeTab({ Name = "Aimbot", Icon = "target", Description = "Helps you stay on target" })
--- DependsOn graut die Zeile aus, solange der Toggle aus ist
-local AimGeneral = Aimbot:AddSection({ Name = "General" })
-local AimSliders = Aimbot:AddSection({ Name = "Aim", Side = "Right" }) -- rechte Spalte
-local AimEnabled = AimGeneral:AddToggle({ Name = "Enabled", Default = false, Flag = "aim_enabled", Save = true, Callback = log("Aimbot") })
-AimGeneral:AddBind({ Name = "Keybind", DependsOn = AimEnabled, Default = Enum.KeyCode.E, Hold = true, Flag = "aim_key", Save = true, Callback = log("Aimbot Key") })
-AimSliders:AddSlider({ Name = "FOV", DependsOn = AimEnabled, Min = 10, Max = 500, Default = 120, Increment = 5, ValueName = "px", Flag = "aim_fov", Save = true, Callback = log("FOV") })
-AimSliders:AddSlider({ Name = "Smoothness", DependsOn = AimEnabled, Min = 0, Max = 1, Default = 0.35, Increment = 0.05, Flag = "aim_smooth", Save = true, Callback = log("Smoothness") })
-AimGeneral:AddDropdown({ Name = "Target Part", DependsOn = AimEnabled, Default = "Head", Options = { "Head", "Torso", "Random" }, Flag = "aim_part", Save = true, Callback = log("Target Part") })
+local Info = Home:AddSection({ Name = "Server" })
+local Place = Info:AddLabel("Game: " .. game.PlaceId)
+local Team = Info:AddLabel("Team: None")
+local Count = Info:AddLabel("Players: 0")
 
-local SilentAim = Window:MakeTab({ Name = "SilentAim", Icon = "crosshair", Description = "Hit chance without moving the camera" })
-local SilentEnabled = SilentAim:AddToggle({ Name = "Enabled", Default = false, Flag = "silent_enabled", Save = true, Callback = log("SilentAim") })
-SilentAim:AddSlider({ Name = "Hit Chance", DependsOn = SilentEnabled, Min = 0, Max = 100, Default = 80, ValueName = "%", Flag = "silent_chance", Save = true, Callback = log("Hit Chance") })
+local function updateTeam()
+	Team:Set("Team: " .. (LocalPlayer.Team and LocalPlayer.Team.Name or "None"))
+end
+local function updateCount()
+	Count:Set("Players: " .. #Players:GetPlayers() .. " / " .. Players.MaxPlayers)
+end
+updateTeam()
+updateCount()
+LocalPlayer:GetPropertyChangedSignal("Team"):Connect(updateTeam)
+Players.PlayerAdded:Connect(updateCount)
+Players.PlayerRemoving:Connect(function()
+	task.defer(updateCount)
+end)
+task.spawn(function()
+	local ok, info = pcall(function()
+		return game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId)
+	end)
+	if ok and info and info.Name then
+		Place:Set("Game: " .. info.Name)
+	end
+end)
 
-local GunMod = Window:MakeTab({ Name = "Gun Mod", Icon = "shield", Description = "Weapon handling" })
+---------------------------------------------------------------------
+local Aimbot = Window:MakeTab({ Name = "Aimbot", Icon = "target" })
+Aimbot:AddToggle({ Name = "Enabled", Default = false, Flag = "aim_enabled", Save = true, Callback = log("Aimbot") })
+Aimbot:AddBind({ Name = "Keybind", Default = Enum.KeyCode.E, Hold = true, Flag = "aim_key", Save = true, Callback = log("Aimbot Key") })
+Aimbot:AddDropdown({ Name = "Target Part", Default = "Head", Options = { "Head", "Torso", "Random" }, Flag = "aim_part", Save = true, Callback = log("Target Part") })
+Aimbot:AddSlider({ Name = "FOV", Min = 10, Max = 500, Default = 120, Increment = 5, ValueName = "px", Flag = "aim_fov", Save = true, Callback = log("FOV") })
+Aimbot:AddSlider({ Name = "Smoothness", Min = 0, Max = 1, Default = 0.35, Increment = 0.05, Flag = "aim_smooth", Save = true, Callback = log("Smoothness") })
+
+local SilentAim = Window:MakeTab({ Name = "SilentAim", Icon = "crosshair" })
+SilentAim:AddToggle({ Name = "Enabled", Default = false, Flag = "silent_enabled", Save = true, Callback = log("SilentAim") })
+SilentAim:AddSlider({ Name = "Hit Chance", Min = 0, Max = 100, Default = 80, Increment = 1, ValueName = "%", Flag = "silent_chance", Save = true, Callback = log("Hit Chance") })
+
+local GunMod = Window:MakeTab({ Name = "Gun Mod", Icon = "shield" })
 GunMod:AddToggle({ Name = "No Recoil", Default = false, Flag = "gun_recoil", Save = true, Callback = log("No Recoil") })
 GunMod:AddToggle({ Name = "No Spread", Default = false, Flag = "gun_spread", Save = true, Callback = log("No Spread") })
 
----------------------------------------------------------------------
-Window:MakeSection({ Name = "Utility" })
-
-local CarMod = Window:MakeTab({ Name = "Car Mod", Icon = "car", Description = "Vehicle speed and tools" })
+local CarMod = Window:MakeTab({ Name = "Car Mod", Icon = "car" })
 CarMod:AddSlider({ Name = "Speed", Min = 1, Max = 5, Default = 1, Increment = 0.1, ValueName = "x", Flag = "car_speed", Save = true, Callback = log("Speed") })
 CarMod:AddButton({ Name = "Flip Car", Callback = log("Flip Car") })
 
-local Esp = Window:MakeTab({ Name = "Esp", Icon = "user", Description = "Highlight other players" })
-local EspGeneral = Esp:AddSection({ Name = "General" })
-local EspEnabled = EspGeneral:AddToggle({ Name = "Enabled", Default = false, Flag = "esp_enabled", Save = true, Callback = log("Esp") })
-EspGeneral:AddColorpicker({ Name = "Color", DependsOn = EspEnabled, Default = Color3.fromRGB(139, 92, 246), Flag = "esp_color", Save = true, Callback = log("Esp Color") })
-local Filter = Esp:AddSection({ Name = "Filter", Side = "Right" })
-Filter:AddToggle({ Name = "Team Check", DependsOn = EspEnabled, Default = true, Flag = "esp_team", Save = true, Callback = log("Team Check") })
-Filter:AddTextbox({ Name = "Ignore Player", DependsOn = EspEnabled, Placeholder = "Username", Callback = log("Ignore Player") })
+local Esp = Window:MakeTab({ Name = "Esp", Icon = "user" })
+Esp:AddToggle({ Name = "Enabled", Default = false, Flag = "esp_enabled", Save = true, Callback = log("Esp") })
+Esp:AddToggle({ Name = "Team Check", Default = true, Flag = "esp_team", Save = true, Callback = log("Team Check") })
+Esp:AddColorpicker({ Name = "Color", Default = Color3.fromRGB(139, 92, 246), Flag = "esp_color", Save = true, Callback = log("Esp Color") })
+Esp:AddTextbox({ Name = "Ignore Player", Default = "", TextDisappear = false, Callback = log("Ignore Player") })
 
----------------------------------------------------------------------
-Window:MakeSection({ Name = "Other" })
-
-local Settings = Window:MakeTab({ Name = "Settings", Icon = "settings", Description = "Interface and controls" })
-local About = Settings:AddSection({ Name = "About" })
-local Actions = Settings:AddSection({ Name = "Actions", Side = "Right" })
-About:AddParagraph("Shortcut", "Press RightShift to open and close the UI.")
-Actions:AddButton({
-	Name = "Test Notification",
-	Callback = function()
-		Library:MakeNotification({ Name = "Beanzz", Content = "This is a notification.", Time = 5 })
-	end,
-})
-Actions:AddButton({
-	Name = "Unload UI",
-	Icon = "x",
-	Callback = function()
-		Library:Destroy()
-	end,
-})
-
-Library:Init()
+OrionLib:Init()
