@@ -1,4 +1,4 @@
--- Beanzz-Menü mit Orion UI. Der Dateiname bleibt, damit der Link gleich bleibt.
+-- nutts-Menü mit Orion UI. Der Dateiname bleibt, damit der Link gleich bleibt.
 -- Die Callbacks geben nur Werte aus, hier kommt deine eigene Logik rein.
 local OrionLib = loadstring(game:HttpGet("https://raw.githubusercontent.com/shalomkawaii/BeanzzLib/main/Orion.lua"))()
 
@@ -11,11 +11,30 @@ local function log(name)
 	end
 end
 
+-- Lädt das Logo einmal und legt es im Workspace des Executors ab.
+-- Kann der Executor das nicht, startet das Menü ohne Logo.
+local function getLogo()
+	local ok, asset = pcall(function()
+		local path = "nutts/logo_v2.png"
+		if not isfile(path) then
+			if not isfolder("nutts") then
+				makefolder("nutts")
+			end
+			writefile(path, game:HttpGet("https://api.nutts.wtf/logo.png"))
+		end
+		return getcustomasset(path)
+	end)
+	return ok and asset or nil
+end
+local logo = getLogo()
+
 local Window = OrionLib:MakeWindow({
-	Name = "Beanzz",
+	Name = "nutts",
+	ShowIcon = logo ~= nil,
+	Icon = logo,
 	HidePremium = true,
 	SaveConfig = true,
-	ConfigFolder = "BeanzzOrion",
+	ConfigFolder = "nutts_config",
 	IntroEnabled = false,
 })
 

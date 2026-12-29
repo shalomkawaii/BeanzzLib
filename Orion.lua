@@ -6,7 +6,7 @@
 	und ändert beim Start nur diese Stellen:
 	  1. Slider: eine Zeile wie Toggle und Keybind, der Wert rechts lässt sich auch eintippen
 	  2. Look nach der alten nutts.wtf-UI: fast schwarz, eine Fläche ohne graue Leiste, Schrift Inter,
-	     aktiver Tab mit blauem Icon, kleine Überschriften in Großbuchstaben
+	     kleine Überschriften in Großbuchstaben, blauer Verlauf bei Titel, Tab, Toggles und Slidern
 	  3. Keine Werbe-Benachrichtigung beim Start, keine Nutzungsstatistik an Sirius
 	  4. Feste Icon-Liste, weil die Quelle des Originals offline ist
 	Alle Befehle (MakeWindow, MakeTab, AddToggle, ...) sind genau wie im Original.
@@ -73,18 +73,51 @@ WaitingIcons = nil
 ---------------------------------------------------------------------
 replaceBlock("Main = Color3.fromRGB(25, 25, 25)", "\n\t\t}", [[
 Main = Color3.fromRGB(9, 9, 10),
-			Second = Color3.fromRGB(14, 14, 16),
-			Stroke = Color3.fromRGB(28, 28, 32),
+			Second = Color3.fromRGB(16, 16, 19),
+			Stroke = Color3.fromRGB(25, 25, 29),
 			Divider = Color3.fromRGB(24, 24, 28),
 			Text = Color3.fromRGB(228, 228, 232),
 			TextDark = Color3.fromRGB(115, 115, 125),
 			Accent = Color3.fromRGB(40, 120, 230),
+			GradientA = Color3.fromRGB(28, 88, 220), -- Verlauf: dunkles Ende
+			GradientB = Color3.fromRGB(92, 178, 255), -- Verlauf: helles Ende
 			Track = Color3.fromRGB(36, 36, 42)]])
 replace("ToggleConfig.Color or Color3.fromRGB(9, 99, 195)", "ToggleConfig.Color or OrionLib.Themes.Default.Accent")
 replace("SliderConfig.Color or Color3.fromRGB(9, 149, 98)", "SliderConfig.Color or OrionLib.Themes.Default.Accent")
 replace("ToggleConfig.Color or OrionLib.Themes.Default.Divider", "ToggleConfig.Color or OrionLib.Themes.Default.Track")
 replace("MakeElement(\"RoundFrame\", Color3.fromRGB(25, 25, 25), 0, 10)", "MakeElement(\"RoundFrame\", Color3.fromRGB(14, 14, 16), 0, 8)")
 replace("Color3.fromRGB(93, 93, 93), 1.2", "Color3.fromRGB(28, 28, 32), 1")
+
+---------------------------------------------------------------------
+-- Verlauf. Ein UIGradient färbt den Hintergrund ein, deshalb wird das Objekt darunter weiß.
+---------------------------------------------------------------------
+replace("local function CreateElement(", [[
+local function AccentGradient(Object, Rotation)
+	return Create("UIGradient", {
+		Color = ColorSequence.new(OrionLib.Themes.Default.GradientA, OrionLib.Themes.Default.GradientB),
+		Rotation = Rotation or 0,
+		Parent = Object
+	})
+end
+
+-- Farbfläche für Toggle und Slider. Eine selbst gewählte Farbe bleibt einfarbig.
+local function AccentFill(Color, Scale, Offset, Rotation)
+	local Fill = Create("Frame", {
+		BackgroundColor3 = Color,
+		BorderSizePixel = 0,
+		Size = UDim2.new(1, 0, 1, 0),
+		Name = "Fill"
+	}, {
+		Create("UICorner", {CornerRadius = UDim.new(Scale, Offset)})
+	})
+	if Color == OrionLib.Themes.Default.Accent then
+		Fill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		AccentGradient(Fill, Rotation)
+	end
+	return Fill
+end
+
+local function CreateElement(]])
 
 ---------------------------------------------------------------------
 -- Fenster: eine Fläche, nur ein dünner Strich zwischen Tabs und Inhalt
@@ -101,10 +134,54 @@ local WindowStuff = AddThemeObject(SetChildren(SetProps(MakeElement("TFrame"), {
 		]])
 replace("AddThemeObject(SetProps(MakeElement(\"Frame\"), {\n\t\t\t\tSize = UDim2.new(1, 0, 0, 1)\n\t\t\t}), \"Stroke\"), \n\t\t\t", "")
 replace("Size = UDim2.new(1, 0, 1, 0),\n\t\t\t\t}), \"Second\")", "Size = UDim2.new(1, 0, 1, 0),\n\t\t\t\t}), \"Main\")")
-replace("local WindowTopBarLine = AddThemeObject(SetProps(MakeElement(\"Frame\"), {", "local WindowTopBarLine = AddThemeObject(SetProps(MakeElement(\"TFrame\"), {")
+-- Unter dem Titel eine feine Linie im Verlauf, die an beiden Seiten ausläuft
+replaceBlock("local WindowTopBarLine = AddThemeObject(", "local MainWindow = AddThemeObject(", [[
+local WindowTopBarLine = SetProps(MakeElement("Frame"), {
+		Size = UDim2.new(1, 0, 0, 1),
+		Position = UDim2.new(0, 0, 1, -1)
+	})
+	AccentGradient(WindowTopBarLine).Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.3, 0.35),
+		NumberSequenceKeypoint.new(1, 1)
+	})
+
+	]])
+-- Hintergrund: oben ein Hauch Blau, ab der Mitte fast schwarz
+replace("if WindowConfig.ShowIcon then\n", [[
+MainWindow.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	Create("UIGradient", {
+		Rotation = 90,
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(15, 21, 36)),
+			ColorSequenceKeypoint.new(0.5, OrionLib.Themes.Default.Main),
+			ColorSequenceKeypoint.new(1, OrionLib.Themes.Default.Main)
+		}),
+		Parent = MainWindow
+	})
+
+	WindowName.TextColor3 = Color3.fromRGB(255, 255, 255)
+	Create("UIGradient", {
+		Color = ColorSequence.new(Color3.fromRGB(240, 244, 255), OrionLib.Themes.Default.GradientB),
+		Parent = WindowName
+	})
+
+	if WindowConfig.ShowIcon then
+]])
+-- Minimieren und Schließen ohne Kasten
+replaceBlock("AddThemeObject(SetChildren(SetProps(MakeElement(\"RoundFrame\", Color3.fromRGB(255, 255, 255), 0, 7), {", "CloseBtn,\n", [[
+AddThemeObject(SetChildren(SetProps(MakeElement("TFrame"), {
+				Size = UDim2.new(0, 70, 0, 30),
+				Position = UDim2.new(1, -76, 0, 10)
+			}), {
+				]])
+-- Logo über den Tab-Icons, Titel über den Tab-Namen
+replace("WindowName.Position = UDim2.new(0, 50, 0, -24)", "WindowName.Position = UDim2.new(0, 46, 0, -24)")
+replace("Size = UDim2.new(0, 20, 0, 20),\n\t\t\tPosition = UDim2.new(0, 25, 0, 15)", "Size = UDim2.new(0, 26, 0, 26),\n\t\t\tScaleType = Enum.ScaleType.Fit,\n\t\t\tPosition = UDim2.new(0, 16, 0, 12)")
+-- Der Titel ist nur so breit wie sein Text, damit der Verlauf genau darüber liegt
+replace("Size = UDim2.new(1, -30, 2, 0)", "Size = UDim2.new(0, 0, 2, 0),\n\t\tAutomaticSize = Enum.AutomaticSize.X")
 replace("Position = UDim2.new(0, 25, 0, -24)", "Position = UDim2.new(0, 20, 0, -24)")
 replace("TextSize = 20", "TextSize = 18")
-replace("Position = UDim2.new(1, -90, 0, 10)", "Position = UDim2.new(1, -84, 0, 10)")
 
 -- Icons, Avatar und Titel beginnen links auf derselben Höhe
 replaceAll("UDim2.new(0, 10, 0.5, 0)", "UDim2.new(0, 20, 0.5, 0)")
@@ -118,25 +195,28 @@ replace("MakeElement(\"ScrollFrame\", Color3.fromRGB(255, 255, 255), 5)", "MakeE
 replace("MakeElement(\"Padding\", 15, 10, 10, 15)", "MakeElement(\"Padding\", 16, 14, 14, 14)")
 
 ---------------------------------------------------------------------
--- Aktiver Tab: helle Schrift und blaues Icon
+-- Aktiver Tab: helle Schrift und Icon im Verlauf
 ---------------------------------------------------------------------
-replace("TabFrame.Ico.ImageTransparency = 0\n", "TabFrame.Ico.ImageTransparency = 0\n\t\t\tTabFrame.Ico.ImageColor3 = OrionLib.Themes.Default.Accent\n")
-replace("{ImageTransparency = 0.4}", "{ImageTransparency = 0.5, ImageColor3 = OrionLib.Themes.Default.Text}")
-replace("{ImageTransparency = 0}", "{ImageTransparency = 0, ImageColor3 = OrionLib.Themes.Default.Accent}")
-replace("TabFrame.Title.Font = Enum.Font.GothamBlack", "TabFrame.Title.FontFace = FONT_SEMIBOLD")
-replace("TabFrame.Title.Font = Enum.Font.GothamBlack", "TabFrame.Title.FontFace = FONT_SEMIBOLD")
-replace("Tab.Title.Font = Enum.Font.GothamSemibold", "Tab.Title.FontFace = FONT_SEMIBOLD")
+replace("if FirstTab then\n", "AccentGradient(TabFrame.Ico, 45).Enabled = FirstTab\n\t\tif FirstTab then\n")
+replace("{ImageTransparency = 0.4}", "{ImageTransparency = 0.5}")
+replace("\t\t\tTabFrame.Title.Font = Enum.Font.GothamBlack\n", "")
+replace("Tab.Title.Font = Enum.Font.GothamSemibold", "Tab.Ico.UIGradient.Enabled = false")
+replace("TabFrame.Title.Font = Enum.Font.GothamBlack", "TabFrame.Ico.UIGradient.Enabled = true")
 replace("Font = Enum.Font.GothamSemibold,\n\t\t\t\tTextTransparency = 0.4", "FontFace = FONT_SEMIBOLD,\n\t\t\t\tTextTransparency = 0.4")
 replace("MakeElement(\"Label\", SectionConfig.Name, 14)", "MakeElement(\"Label\", string.upper(SectionConfig.Name), 11)")
+
+---------------------------------------------------------------------
+-- Toggle: Die Farbfläche liegt unter dem Haken und wird ein- und ausgeblendet
+---------------------------------------------------------------------
+replace("SetProps(MakeElement(\"Image\", \"rbxassetid://3944680095\"), {", "AccentFill(ToggleConfig.Color, 0, 4, 45),\n\t\t\t\t\tSetProps(MakeElement(\"Image\", \"rbxassetid://3944680095\"), {")
+replace("SiaCallback(Sia, ToggleConfig.Callback, Toggle.Value)", "TweenService:Create(ToggleBox.Fill, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {BackgroundTransparency = Toggle.Value and 0 or 1}):Play()\n\t\t\t\t\tSiaCallback(Sia, ToggleConfig.Callback, Toggle.Value)")
 
 ---------------------------------------------------------------------
 -- Slider
 ---------------------------------------------------------------------
 replaceBlock("local SliderDrag = SetChildren(", "AddDragInput(SliderBar, function(Input)", [[
-local SliderDrag = SetProps(MakeElement("RoundFrame", SliderConfig.Color, 1, 0), {
-					Size = UDim2.new(0, 0, 1, 0),
-					Name = "Fill"
-				})
+local SliderDrag = AccentFill(SliderConfig.Color, 1, 0)
+				SliderDrag.Size = UDim2.new(0, 0, 1, 0)
 
 				-- So hoch wie die ganze Zeile, damit man die dünne Leiste leicht trifft
 				local SliderBar = SetChildren(SetProps(MakeElement("TFrame"), {
