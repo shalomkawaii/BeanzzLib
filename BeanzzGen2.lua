@@ -16,17 +16,14 @@ local LocalPlayer = Players.LocalPlayer
 local NAME = "Beanzz"
 local DISCORD = "discord.gg/beanzhub"
 local LOGO = nil -- Asset-ID deines Logos als Zahl, z.B. 123456789
-if not LOGO and type(getcustomasset) == "function" then
-	LOGO = "lucide:bean" -- ohne eigenes Logo: Bohnen-Icon, das Gen2 selbst nachlädt
-end
 
 ---------------------------------------------------------------------
--- Theme: dunkles Blaugrau mit blauem Akzent
+-- Theme: neutrales Dunkelgrau, Blau nur bei aktiven Toggles und Slidern
 ---------------------------------------------------------------------
 local ACCENT = Color3.fromRGB(76, 141, 255)
-local WINDOW = Color3.fromRGB(22, 24, 29)
-local CARD = Color3.fromRGB(34, 36, 41)
-local SELECTED = Color3.fromRGB(40, 43, 52)
+local WINDOW = Color3.fromRGB(19, 20, 23)
+local CARD = Color3.fromRGB(29, 30, 34)
+local SELECTED = Color3.fromRGB(58, 60, 67)
 local TRACK = Color3.fromRGB(58, 62, 70)
 
 local Theme = {
@@ -35,6 +32,7 @@ local Theme = {
 	ShadowColor = Color3.fromRGB(8, 9, 12),
 	CornerRoundness = UDim.new(0, 14),
 	LiveAnimation = false,
+	SurfaceStroke = WINDOW, -- keine Linie um Fenster und Inhalt
 
 	-- Text
 	TitlingColor = Color3.fromRGB(245, 245, 245),
@@ -43,8 +41,8 @@ local Theme = {
 
 	-- Tabs
 	TabColor = Color3.fromRGB(245, 245, 245),
-	TabBackground = ColorSequence.new(ACCENT), -- Gen2 mischt das zu 40 % mit dem Hintergrund
-	TabStroke = ColorSequence.new(ACCENT),
+	TabBackground = ColorSequence.new(SELECTED), -- Gen2 mischt das zu 40 % mit dem Hintergrund
+	TabStroke = ColorSequence.new(SELECTED),
 	PillCornerRadius = UDim.new(0, 9),
 
 	-- Karten ohne sichtbaren Rahmen
@@ -87,7 +85,8 @@ local Window = Rayfield:CreateWindow({
 	icon = LOGO,
 	theme = Theme,
 	sidebarLayout = true,
-	profile = "@" .. LocalPlayer.Name, -- Anzeigename und Avatar setzt Gen2 selbst
+	-- Anzeigename und Avatar setzt Gen2 selbst, der @Name kommt nur dazu, wenn er anders ist
+	profile = LocalPlayer.DisplayName ~= LocalPlayer.Name and "@" .. LocalPlayer.Name or nil,
 	showName = NAME,
 	showIcon = LOGO,
 	disableScriptSearch = true, -- kein Such-Button für fremde Scripts
@@ -132,43 +131,27 @@ local function label(parent, text, size, color, props)
 	return object
 end
 
--- Profil: großer Avatar, Name und Begrüßung
-local nameLabel
-local profileTexts = {}
+local INSET = 20 -- gleicher Textrand wie bei den Gen2-Elementen
+
+-- Begrüßung (Avatar und Name stehen schon unten in der Leiste)
+local titleLabel, textLabel
 Home:CreateCustom({
-	name = "Profile",
+	name = "Welcome",
 	value = "",
-	height = 122,
+	height = 66,
 	render = function(frame)
-		local avatar = create("ImageLabel", {
-			BackgroundColor3 = CARD,
-			BorderSizePixel = 0,
-			Position = UDim2.fromOffset(4, 4),
-			Size = UDim2.fromOffset(64, 64),
-			Image = "rbxthumb://type=AvatarHeadShot&id=" .. LocalPlayer.UserId .. "&w=150&h=150",
-			Parent = frame,
+		titleLabel = label(frame, "Welcome back, " .. LocalPlayer.DisplayName, 22, Theme.TitlingColor, {
+			Position = UDim2.fromOffset(INSET, 6),
+			Size = UDim2.new(1, -INSET * 2, 0, 26),
 		})
-		create("UICorner", { CornerRadius = UDim.new(1, 0), Parent = avatar })
-		nameLabel = label(frame, LocalPlayer.DisplayName, 26, Theme.TitlingColor, {
-			Position = UDim2.fromOffset(84, 10),
-			Size = UDim2.new(1, -88, 0, 28),
-		})
-		profileTexts[1] = label(frame, "@" .. LocalPlayer.Name, 16, MUTED, {
-			Position = UDim2.fromOffset(84, 40),
-			Size = UDim2.new(1, -88, 0, 20),
-		})
-		profileTexts[2] = label(frame, "Thanks for using " .. NAME .. "! Join " .. DISCORD .. " for updates, news and support.", 15, MUTED, {
-			Position = UDim2.fromOffset(4, 80),
-			Size = UDim2.new(1, -8, 0, 36),
-			TextWrapped = true,
-			TextYAlignment = Enum.TextYAlignment.Top,
+		textLabel = label(frame, "Thanks for using " .. NAME .. "!", 15, MUTED, {
+			Position = UDim2.fromOffset(INSET, 34),
+			Size = UDim2.new(1, -INSET * 2, 0, 18),
 		})
 	end,
 	update = function(_, _, theme)
-		nameLabel.FontFace = theme.TitleFont
-		for _, object in ipairs(profileTexts) do
-			object.FontFace = theme.Font
-		end
+		titleLabel.FontFace = theme.TitleFont
+		textLabel.FontFace = theme.Font
 	end,
 })
 
@@ -189,12 +172,12 @@ Home:CreateCustom({
 		create("UICorner", { CornerRadius = Theme.ElementCornerRadius, Parent = card })
 		for index, name in ipairs({ "Place ID", "Your Team", "Players" }) do
 			infoNames[index] = label(card, name, 16, MUTED, {
-				Position = UDim2.fromOffset(16, (index - 1) * ROW),
+				Position = UDim2.fromOffset(INSET, (index - 1) * ROW),
 				Size = UDim2.fromOffset(90, ROW),
 			})
 			infoValues[index] = label(card, "", 16, Theme.ContentColor, {
-				Position = UDim2.fromOffset(112, (index - 1) * ROW),
-				Size = UDim2.new(1, -128, 0, ROW),
+				Position = UDim2.fromOffset(INSET + 96, (index - 1) * ROW),
+				Size = UDim2.new(1, -(INSET * 2 + 96), 0, ROW),
 				TextXAlignment = Enum.TextXAlignment.Right,
 			})
 		end
