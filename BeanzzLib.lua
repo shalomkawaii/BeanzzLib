@@ -1263,10 +1263,10 @@ function Library:MakeWindow(config)
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(WINDOW_SIZE.X, WINDOW_SIZE.Y),
-		BackgroundColor3 = Theme.Window,
+		BackgroundTransparency = 1,
 		Active = true,
 		Parent = gui,
-	}, { corner(14), stroke(0.91), scale })
+	}, { scale })
 
 	create("ImageLabel", {
 		Name = "Shadow",
@@ -1279,12 +1279,22 @@ function Library:MakeWindow(config)
 		ImageTransparency = 0.6,
 		ScaleType = Enum.ScaleType.Slice,
 		SliceCenter = Rect.new(49, 49, 450, 450),
-		ZIndex = -1,
+		ZIndex = 0,
 		Parent = root,
 	})
+	-- Eigene Fläche statt root selbst: Kinder liegen in Roblox immer über ihrem
+	-- Elternteil, der Schatten würde den Fensterhintergrund sonst abdunkeln.
+	create("Frame", {
+		Name = "Surface",
+		BackgroundColor3 = Theme.Window,
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = 1,
+		Parent = root,
+	}, { corner(14), stroke(0.91) })
 
 	local dragZone = create("Frame", {
 		Name = "DragZone",
+		ZIndex = 2,
 		BackgroundTransparency = 1,
 		Active = true,
 		Size = UDim2.new(1, 0, 0, 44),
@@ -1779,22 +1789,21 @@ function Library:MakeWindow(config)
 			ScrollingDirection = Enum.ScrollingDirection.Y,
 			Visible = false,
 			Parent = panel,
-		}, {
-			create("UIPadding", {
-				PaddingLeft = UDim.new(0, GUTTER),
-				PaddingRight = UDim.new(0, GUTTER),
-				PaddingTop = UDim.new(0, 4),
-				PaddingBottom = UDim.new(0, 28), -- Platz für den Verlauf
-			}),
 		})
+		-- Kein UIPadding im ScrollingFrame: Roblox zieht es dort nicht von der
+		-- Breite der Kinder ab, der Inhalt würde rechts herausragen.
 		local function column(columnName)
 			return create("Frame", {
 				Name = columnName,
 				BackgroundTransparency = 1,
-				Size = UDim2.new(1, 0, 0, 0),
+				Position = UDim2.fromOffset(GUTTER, 4),
+				Size = UDim2.new(1, -GUTTER * 2, 0, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,
 				Parent = page,
-			}, { list(16) })
+			}, {
+				list(16),
+				create("UIPadding", { PaddingBottom = UDim.new(0, 28) }), -- Platz für den Verlauf
+			})
 		end
 		-- Die linke Spalte ist voll breit, bis die rechte zum ersten Mal gebraucht wird
 		local left = column("Left")
@@ -1802,9 +1811,9 @@ function Library:MakeWindow(config)
 		local function getRight()
 			if not right then
 				right = column("Right")
-				right.Position = UDim2.new(0.5, 8, 0, 0)
-				right.Size = UDim2.new(0.5, -8, 0, 0)
-				left.Size = UDim2.new(0.5, -8, 0, 0)
+				right.Position = UDim2.new(0.5, 8, 0, 4)
+				right.Size = UDim2.new(0.5, -8 - GUTTER, 0, 0)
+				left.Size = UDim2.new(0.5, -8 - GUTTER, 0, 0)
 			end
 			return right
 		end
