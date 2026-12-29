@@ -90,7 +90,7 @@ Call `Library:Init()` once at the end. It loads saved settings and enables savin
 | `Icon` | first letter | Logo, as an icon name, `rbxassetid://...` or a number |
 | `ToggleKey` | `RightShift` | Shows and hides the window |
 | `HomeTab` | `true` | Set to `false` to remove the Home tab |
-| `IntroText` | generated | Text on the Home tab |
+| `IntroText` | none | Optional extra text on the Home tab |
 | `SaveConfig` | `false` | Save elements that have `Flag` and `Save = true` |
 | `ConfigFolder` | `Name` | Folder for saved settings |
 | `CloseCallback` | none | Runs when the window is closed |

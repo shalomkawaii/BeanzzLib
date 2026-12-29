@@ -1867,7 +1867,7 @@ function Library:MakeWindow(config)
 		local Home = Window:MakeTab({
 			Name = "Home",
 			Icon = "home",
-			Description = "Welcome back, @" .. LocalPlayer.Name,
+			Description = "Overview",
 		})
 		Window.Home = Home
 
@@ -1883,27 +1883,28 @@ function Library:MakeWindow(config)
 			Size = UDim2.fromOffset(64, 64),
 			Parent = profile,
 		}, { corner(32) })
-		label(LocalPlayer.DisplayName, 22, "SemiBold", Theme.Text, {
+		label("Welcome back, " .. LocalPlayer.DisplayName, 22, "SemiBold", Theme.Text, {
 			Position = UDim2.fromOffset(80, 11),
 			Size = UDim2.new(1, -80, 0, 28),
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			Parent = profile,
 		})
-		label("@" .. LocalPlayer.Name, 15, "Medium", Theme.SubText, {
+		label("Thanks for using " .. name .. "!", 15, "Medium", Theme.SubText, {
 			Position = UDim2.fromOffset(80, 40),
 			Size = UDim2.new(1, -80, 0, 18),
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			Parent = profile,
 		})
 
-		label(config.IntroText
-			or ("Thanks for using " .. name .. "! Join " .. subtitle .. " for updates, news and support."),
-			15, "Medium", Theme.SubText, {
+		-- Nur wenn das Script einen eigenen Text angibt
+		if config.IntroText then
+			label(config.IntroText, 15, "Medium", Theme.SubText, {
 				Size = UDim2.new(1, 0, 0, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,
 				TextWrapped = true,
 				Parent = Home.Left,
 			})
+		end
 
 		local place = Home:AddInfo({ Name = "Place ID", Value = game.PlaceId })
 		local function teamName()
