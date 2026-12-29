@@ -4,8 +4,9 @@
 
 	Dieses Script enthält keine Kopie von Orion. Es lädt das Original in einer festen Version
 	und ändert beim Start nur diese Stellen:
-	  1. Slider: dünne Leiste mit Knopf, Wert steht rechts neben dem Namen, blau wie die Toggles
-	  2. Rahmen etwas dezenter, Dropdown mit denselben Ecken wie alle anderen Zeilen
+	  1. Slider: eine Zeile wie Toggle und Keybind, der Wert rechts lässt sich auch eintippen
+	  2. Look nach der alten nutts.wtf-UI: fast schwarz, eine Fläche ohne graue Leiste, Schrift Inter,
+	     aktiver Tab mit blauem Icon, kleine Überschriften in Großbuchstaben
 	  3. Keine Werbe-Benachrichtigung beim Start, keine Nutzungsstatistik an Sirius
 	  4. Feste Icon-Liste, weil die Quelle des Originals offline ist
 	Alle Befehle (MakeWindow, MakeTab, AddToggle, ...) sind genau wie im Original.
@@ -27,6 +28,15 @@ end
 local function replace(old, new)
 	local first, last = find(old)
 	source = string.sub(source, 1, first - 1) .. new .. string.sub(source, last + 1)
+end
+
+-- Ersetzt alle Vorkommen
+local function replaceAll(old, new)
+	local first, last = find(old)
+	while first do
+		source = string.sub(source, 1, first - 1) .. new .. string.sub(source, last + 1)
+		first, last = string.find(source, old, first + #new, true)
+	end
 end
 
 -- Ersetzt alles ab "from" bis vor "to"
@@ -59,72 +69,162 @@ WaitingIcons = nil
 ]])
 
 ---------------------------------------------------------------------
+-- Farben
+---------------------------------------------------------------------
+replaceBlock("Main = Color3.fromRGB(25, 25, 25)", "\n\t\t}", [[
+Main = Color3.fromRGB(9, 9, 10),
+			Second = Color3.fromRGB(14, 14, 16),
+			Stroke = Color3.fromRGB(28, 28, 32),
+			Divider = Color3.fromRGB(24, 24, 28),
+			Text = Color3.fromRGB(228, 228, 232),
+			TextDark = Color3.fromRGB(115, 115, 125),
+			Accent = Color3.fromRGB(40, 120, 230),
+			Track = Color3.fromRGB(36, 36, 42)]])
+replace("ToggleConfig.Color or Color3.fromRGB(9, 99, 195)", "ToggleConfig.Color or OrionLib.Themes.Default.Accent")
+replace("SliderConfig.Color or Color3.fromRGB(9, 149, 98)", "SliderConfig.Color or OrionLib.Themes.Default.Accent")
+replace("ToggleConfig.Color or OrionLib.Themes.Default.Divider", "ToggleConfig.Color or OrionLib.Themes.Default.Track")
+replace("MakeElement(\"RoundFrame\", Color3.fromRGB(25, 25, 25), 0, 10)", "MakeElement(\"RoundFrame\", Color3.fromRGB(14, 14, 16), 0, 8)")
+replace("Color3.fromRGB(93, 93, 93), 1.2", "Color3.fromRGB(28, 28, 32), 1")
+
+---------------------------------------------------------------------
+-- Fenster: eine Fläche, nur ein dünner Strich zwischen Tabs und Inhalt
+---------------------------------------------------------------------
+replaceBlock("local WindowStuff = AddThemeObject(", "TabHolder,\n\t\tSetChildren(", [[
+local WindowStuff = AddThemeObject(SetChildren(SetProps(MakeElement("TFrame"), {
+		Size = UDim2.new(0, 150, 1, -50),
+		Position = UDim2.new(0, 0, 0, 50)
+	}), {
+		AddThemeObject(SetProps(MakeElement("Frame"), {
+			Size = UDim2.new(0, 1, 1, -24),
+			Position = UDim2.new(1, -1, 0, 12)
+		}), "Divider"),
+		]])
+replace("AddThemeObject(SetProps(MakeElement(\"Frame\"), {\n\t\t\t\tSize = UDim2.new(1, 0, 0, 1)\n\t\t\t}), \"Stroke\"), \n\t\t\t", "")
+replace("Size = UDim2.new(1, 0, 1, 0),\n\t\t\t\t}), \"Second\")", "Size = UDim2.new(1, 0, 1, 0),\n\t\t\t\t}), \"Main\")")
+replace("local WindowTopBarLine = AddThemeObject(SetProps(MakeElement(\"Frame\"), {", "local WindowTopBarLine = AddThemeObject(SetProps(MakeElement(\"TFrame\"), {")
+replace("Position = UDim2.new(0, 25, 0, -24)", "Position = UDim2.new(0, 20, 0, -24)")
+replace("TextSize = 20", "TextSize = 18")
+replace("Position = UDim2.new(1, -90, 0, 10)", "Position = UDim2.new(1, -84, 0, 10)")
+
+-- Icons, Avatar und Titel beginnen links auf derselben Höhe
+replaceAll("UDim2.new(0, 10, 0.5, 0)", "UDim2.new(0, 20, 0.5, 0)")
+replace("UDim2.new(1, -60, 0, 13)", "UDim2.new(1, -70, 0, 13)")
+replace("UDim2.new(0, 50, 0, 19) or UDim2.new(0, 50, 0, 12)", "UDim2.new(0, 62, 0, 19) or UDim2.new(0, 62, 0, 12)")
+replace("Size = UDim2.new(1, -35, 1, 0),\n\t\t\t\tPosition = UDim2.new(0, 35, 0, 0)", "Size = UDim2.new(1, -50, 1, 0),\n\t\t\t\tPosition = UDim2.new(0, 46, 0, 0)")
+
+-- Schmalere Scrollbalken, etwas mehr Luft um den Inhalt
+replace("MakeElement(\"ScrollFrame\", Color3.fromRGB(255, 255, 255), 4)", "MakeElement(\"ScrollFrame\", Color3.fromRGB(255, 255, 255), 0)")
+replace("MakeElement(\"ScrollFrame\", Color3.fromRGB(255, 255, 255), 5)", "MakeElement(\"ScrollFrame\", Color3.fromRGB(255, 255, 255), 2)")
+replace("MakeElement(\"Padding\", 15, 10, 10, 15)", "MakeElement(\"Padding\", 16, 14, 14, 14)")
+
+---------------------------------------------------------------------
+-- Aktiver Tab: helle Schrift und blaues Icon
+---------------------------------------------------------------------
+replace("TabFrame.Ico.ImageTransparency = 0\n", "TabFrame.Ico.ImageTransparency = 0\n\t\t\tTabFrame.Ico.ImageColor3 = OrionLib.Themes.Default.Accent\n")
+replace("{ImageTransparency = 0.4}", "{ImageTransparency = 0.5, ImageColor3 = OrionLib.Themes.Default.Text}")
+replace("{ImageTransparency = 0}", "{ImageTransparency = 0, ImageColor3 = OrionLib.Themes.Default.Accent}")
+replace("TabFrame.Title.Font = Enum.Font.GothamBlack", "TabFrame.Title.FontFace = FONT_SEMIBOLD")
+replace("TabFrame.Title.Font = Enum.Font.GothamBlack", "TabFrame.Title.FontFace = FONT_SEMIBOLD")
+replace("Tab.Title.Font = Enum.Font.GothamSemibold", "Tab.Title.FontFace = FONT_SEMIBOLD")
+replace("Font = Enum.Font.GothamSemibold,\n\t\t\t\tTextTransparency = 0.4", "FontFace = FONT_SEMIBOLD,\n\t\t\t\tTextTransparency = 0.4")
+replace("MakeElement(\"Label\", SectionConfig.Name, 14)", "MakeElement(\"Label\", string.upper(SectionConfig.Name), 11)")
+
+---------------------------------------------------------------------
 -- Slider
 ---------------------------------------------------------------------
 replaceBlock("local SliderDrag = SetChildren(", "AddDragInput(SliderBar, function(Input)", [[
-local SliderDrag = SetChildren(SetProps(MakeElement("RoundFrame", SliderConfig.Color, 1, 0), {
-					Size = UDim2.new(0, 0, 1, 0)
-				}), {
-					SetProps(MakeElement("RoundFrame", Color3.fromRGB(240, 240, 240), 1, 0), {
-						AnchorPoint = Vector2.new(0.5, 0.5),
-						Position = UDim2.new(1, 0, 0.5, 0),
-						Size = UDim2.new(0, 12, 0, 12),
-						Name = "Knob"
-					})
+local SliderDrag = SetProps(MakeElement("RoundFrame", SliderConfig.Color, 1, 0), {
+					Size = UDim2.new(0, 0, 1, 0),
+					Name = "Fill"
 				})
 
-				-- Höher als die sichtbare Leiste, damit man sie leicht trifft
+				-- So hoch wie die ganze Zeile, damit man die dünne Leiste leicht trifft
 				local SliderBar = SetChildren(SetProps(MakeElement("TFrame"), {
-					Size = UDim2.new(1, -24, 0, 24),
-					Position = UDim2.new(0, 12, 0, 27)
+					AnchorPoint = Vector2.new(1, 0),
+					Size = UDim2.new(0, 150, 1, 0),
+					Position = UDim2.new(1, -88, 0, 0)
 				}), {
 					AddThemeObject(SetChildren(SetProps(MakeElement("RoundFrame", nil, 1, 0), {
 						AnchorPoint = Vector2.new(0, 0.5),
 						Position = UDim2.new(0, 0, 0.5, 0),
-						Size = UDim2.new(1, 0, 0, 4)
+						Size = UDim2.new(1, 0, 0, 6)
 					}), {
 						SliderDrag
-					}), "Divider")
+					}), "Track")
 				})
 
+				local SliderInput = AddThemeObject(Create("TextBox", {
+					Size = UDim2.new(1, 0, 1, 0),
+					BackgroundTransparency = 1,
+					Font = Enum.Font.GothamSemibold,
+					TextSize = 13,
+					Text = "",
+					TextTruncate = Enum.TextTruncate.AtEnd,
+					ClearTextOnFocus = true
+				}), "Text")
+
 				local SliderFrame = AddThemeObject(SetChildren(SetProps(MakeElement("RoundFrame", nil, 0, 5), {
-					Size = UDim2.new(1, 0, 0, 54),
+					Size = UDim2.new(1, 0, 0, 38),
 					Parent = ItemParent
 				}), {
 					AddThemeObject(SetProps(MakeElement("Label", SliderConfig.Name, 15), {
-						Size = UDim2.new(1, -110, 0, 14),
-						Position = UDim2.new(0, 12, 0, 11),
+						Size = UDim2.new(1, -262, 1, 0),
+						Position = UDim2.new(0, 12, 0, 0),
 						Font = Enum.Font.GothamBold,
+						TextTruncate = Enum.TextTruncate.AtEnd,
 						Name = "Content"
 					}), "Text"),
-					AddThemeObject(SetProps(MakeElement("Label", "", 14), {
-						AnchorPoint = Vector2.new(1, 0),
-						Size = UDim2.new(0, 90, 0, 14),
-						Position = UDim2.new(1, -12, 0, 11),
-						Font = Enum.Font.GothamSemibold,
-						TextXAlignment = Enum.TextXAlignment.Right,
-						Name = "Value"
-					}), "TextDark"),
 					AddThemeObject(MakeElement("Stroke"), "Stroke"),
-					SliderBar
+					SliderBar,
+					AddThemeObject(SetChildren(SetProps(MakeElement("RoundFrame", nil, 0, 4), {
+						AnchorPoint = Vector2.new(1, 0.5),
+						Position = UDim2.new(1, -12, 0.5, 0),
+						Size = UDim2.new(0, 64, 0, 24)
+					}), {
+						AddThemeObject(MakeElement("Stroke"), "Stroke"),
+						SliderInput
+					}), "Main")
 				}), "Second")
 
+				local function ShowValue()
+					SliderInput.Text = tostring(Slider.Value) .. (SliderConfig.ValueName == "" and "" or " " .. SliderConfig.ValueName)
+				end
+
+				AddConnection(SliderInput.FocusLost, function()
+					local Typed = string.gsub(SliderInput.Text, ",", ".")
+					local Number = tonumber(string.match(Typed, "%-?%d*%.?%d+"))
+					if Number then
+						SaveCfg(game.GameId)
+						Slider:Set(Number)
+					else
+						ShowValue()
+					end
+				end)
+
 				]])
-replaceBlock("SliderBar.Value.Text =", "if SliderConfig.Max > SliderConfig.Min then", [[
-SliderFrame.Value.Text = SliderConfig.ValueName == "" and tostring(self.Value) or tostring(self.Value) .. " " .. SliderConfig.ValueName
-					]])
-replace("SliderConfig.Color or Color3.fromRGB(9, 149, 98)", "SliderConfig.Color or Color3.fromRGB(9, 99, 195)")
+replaceBlock("SliderBar.Value.Text =", "if SliderConfig.Max > SliderConfig.Min then", "ShowValue()\n\t\t\t\t\t")
 
 ---------------------------------------------------------------------
--- Rahmen und Ecken
+-- Dropdown: hat im Original als einzige Zeile einen zweiten, größeren Eckenradius
 ---------------------------------------------------------------------
-replace("Stroke = Color3.fromRGB(60, 60, 60)", "Stroke = Color3.fromRGB(46, 46, 46)")
 do
-	-- Das Dropdown hat im Original als einzige Zeile einen zweiten, größeren Eckenradius
 	local dropdown = find("local DropdownFrame = AddThemeObject(")
 	local first, last = find("MakeElement(\"Corner\")", dropdown)
 	source = string.sub(source, 1, first - 1) .. "nil" .. string.sub(source, last + 1)
 end
+
+---------------------------------------------------------------------
+-- Schrift: Inter statt Gotham
+---------------------------------------------------------------------
+replaceAll("Font = Enum.Font.GothamBlack", "FontFace = FONT_BOLD")
+replaceAll("Font = Enum.Font.GothamBold", "FontFace = FONT_SEMIBOLD")
+replaceAll("Font = Enum.Font.GothamSemibold", "FontFace = FONT_MEDIUM")
+replaceAll("Font = Enum.Font.Gotham", "FontFace = FONT_MEDIUM")
+source = [[
+local FONT_MEDIUM = Font.new("rbxassetid://12187365364", Enum.FontWeight.Medium)
+local FONT_SEMIBOLD = Font.new("rbxassetid://12187365364", Enum.FontWeight.SemiBold)
+local FONT_BOLD = Font.new("rbxassetid://12187365364", Enum.FontWeight.Bold)
+]] .. source
 
 ---------------------------------------------------------------------
 -- Werbung und Statistik
