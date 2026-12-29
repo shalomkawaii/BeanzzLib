@@ -1,10 +1,10 @@
 -- Beispiel für BeanzzLib. Die Callbacks geben nur Werte aus, hier kommt deine eigene Logik rein.
 -- Studio: BeanzzLib als ModuleScript neben dieses LocalScript legen.
 local Library
-if type(readfile) == "function" and type(loadstring) == "function" then
-	Library = loadstring(readfile("BeanzzLib.lua"))()
-else
+if game:GetService("RunService"):IsStudio() then
 	Library = require(script.Parent:WaitForChild("BeanzzLib"))
+else
+	Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/shalomkawaii/BeanzzLib/main/BeanzzLib.lua"))()
 end
 
 local function log(name)

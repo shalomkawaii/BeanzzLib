@@ -31,6 +31,14 @@ A clean Roblox UI library with an Orion-style API, plus an interactive HTML prev
 
 **Roblox Studio:** put the content of `BeanzzLib.lua` into a ModuleScript named `BeanzzLib`, place it next to a LocalScript and paste `Example.lua` into that LocalScript.
 
+**From this repository**, where `loadstring` and `HttpGet` are available:
+
+```lua
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/shalomkawaii/BeanzzLib/main/BeanzzLib.lua"))()
+```
+
+Full example for Studio:
+
 ```lua
 local Library = require(script.Parent:WaitForChild("BeanzzLib"))
 
@@ -132,4 +140,4 @@ Library:Destroy()
 
 ## Status
 
-The library has been tested against a mocked Roblox environment, but not yet inside Roblox itself. Small visual differences from the preview are possible.
+Early version. It runs inside Roblox, but not every element has been checked there yet.

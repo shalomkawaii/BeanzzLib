@@ -78,6 +78,12 @@ local function font(weight)
 	return Font.new(INTER, Enum.FontWeight[weight or "Medium"])
 end
 
+-- Roblox misst TextSize als Zeilenhöhe, Browser und Figma als Schriftgröße.
+-- Bei Inter liegt dazwischen der Faktor 1,21. Alle Größen hier sind Browser-Pixel.
+local function textSize(pixels)
+	return math.floor(pixels * 1.21 + 0.5)
+end
+
 local function create(class, props, children)
 	local inst = Instance.new(class)
 	if inst:IsA("GuiObject") then
@@ -157,7 +163,7 @@ local function label(text, size, weight, color, props)
 		BackgroundTransparency = 1,
 		FontFace = font(weight),
 		Text = text or "",
-		TextSize = size,
+		TextSize = textSize(size),
 		TextColor3 = color or Theme.Text,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}
@@ -838,7 +844,7 @@ addElements = function(api, parent, getRight)
 						Text = tostring(option),
 						AutoButtonColor = false,
 						FontFace = font("Medium"),
-						TextSize = 14,
+						TextSize = textSize(14),
 						TextColor3 = Theme.SubText,
 						TextXAlignment = Enum.TextXAlignment.Left,
 						BackgroundColor3 = Theme.Line,
@@ -959,7 +965,7 @@ addElements = function(api, parent, getRight)
 			Size = UDim2.new(0.45, 0, 0, 30),
 			BackgroundColor3 = Theme.Control,
 			FontFace = font("Medium"),
-			TextSize = 14,
+			TextSize = textSize(14),
 			TextColor3 = Theme.Text,
 			PlaceholderText = config.Placeholder or "...",
 			PlaceholderColor3 = Theme.Muted,
@@ -1317,7 +1323,7 @@ function Library:MakeWindow(config)
 		Size = UDim2.fromOffset(0, 28),
 		BackgroundColor3 = Color3.fromRGB(48, 52, 62),
 		FontFace = font("Medium"),
-		TextSize = 13,
+		TextSize = textSize(13),
 		TextColor3 = Theme.Text,
 		Text = "",
 		Visible = false,
@@ -1458,8 +1464,8 @@ function Library:MakeWindow(config)
 		Parent = account,
 	}, { corner(16) })
 	railText(label(LocalPlayer.DisplayName, 14, "SemiBold", Theme.Text, {
-		Position = UDim2.fromOffset(58, 2),
-		Size = UDim2.fromOffset(130, 16),
+		Position = UDim2.fromOffset(58, 1),
+		Size = UDim2.fromOffset(130, 17),
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Parent = account,
 	}))
@@ -1549,7 +1555,7 @@ function Library:MakeWindow(config)
 		Text = name,
 		AutoButtonColor = false,
 		FontFace = font("SemiBold"),
-		TextSize = 14,
+		TextSize = textSize(14),
 		TextColor3 = Theme.Text,
 		BackgroundColor3 = Theme.Window,
 		AnchorPoint = Vector2.new(0.5, 0),
